@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Algebrai lóverseny – 2 játékos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f7fb;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .description {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .status {
+      padding: 10px 15px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+
+    .board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 10px;
+      justify-content: center;
+    }
+
+    .cell {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      border: 2px solid #ccc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      box-sizing: border-box;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.1s ease;
+      font-size: 12px;
+    }
+
+    .cell:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+    }
+
+    .cell-number {
+      margin-top: 3px;
+      font-weight: bold;
+      font-size: 11px;
+    }
+
+    .step-label {
+      font-size: 10px;
+      margin-bottom: 2px;
+      opacity: 0.8;
+    }
+
+    .tokens {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+
+    .token {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid #333;
+    }
+
+    .token.p1 {
+      background: #1e88e5; /* kék */
+    }
+
+    .token.p2 {
+      background: #fb8c00; /* narancs */
+    }
+
+    .difficulty-1 {
+      background: #e3f7e9; /* könnyű – zöldes */
+      border-color: #81c784;
+    }
+
+    .difficulty-2 {
+      background: #fff6da; /* közepes – sárgás */
+      border-color: #ffca28;
+    }
+
+    .difficulty-3 {
+      background: #ffe4e4; /* nehéz – pirosas */
+      border-color: #e57373;
+    }
+
+    .cell.active {
+      border-width: 3px;
+      border-color: #000;
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.15);
+    }
+
+    .legend {
+      margin: 10px 0 20px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .legend-item {
+      padding: 4px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-item::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid #555;
+    }
+
+    .legend-item.easy {
+      background: #e3f7e9;
+      border: 1px solid #81c784;
+    }
+
+    .legend-item.easy::before {
+      background: #a5d6a7;
+    }
+
+    .legend-item.medium {
+      background: #fff6da;
+      border: 1px solid #ffca28;
+    }
+
+    .legend-item.medium::before {
+      background: #ffe082;
+    }
+
+    .legend-item.hard {
+      background: #ffe4e4;
+      border: 1px solid #e57373;
+    }
+
+    .legend-item.hard::before {
+      background: #ef9a9a;
+    }
+
+    .question-panel {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .question-panel h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    #questionText {
+      margin-bottom: 10px;
+    }
+
+    #answers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .answer-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      background: #f1f1f1;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.1s ease, transform 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .answer-btn:hover {
+      background: #e0e0e0;
+      transform: translateY(-1px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .feedback {
+      min-height: 18px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .feedback.correct {
+      color: #2e7d32;
+    }
+
+    .feedback.wrong {
+      color: #c62828;
+    }
+
+    .feedback.warning {
+      color: #ef6c00;
+    }
+
+    .controls {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    #newGameBtn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background: #1e88e5;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: background 0.1s ease, transform 0.05s ease;
+    }
+
+    #newGameBtn:hover {
+      background: #1565c0;
+      transform: translateY(-1px);
+    }
+
+    .footer-note {
+      font-size: 12px;
+      text-align: center;
+      color: #666;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .cell {
+        width: 46px;
+        height: 46px;
+        font-size: 10px;
+      }
+      .cell-number {
+        font-size: 10px;
+      }
+      .step-label {
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Algebrai lóverseny – 2 játékos</h1>
+    <p class="description">
+      Két játékos versenyez a cél felé. Mindig a kijelölt mezőre (vastag keret) kell kattintani,
+      ekkor megjelenik egy behelyettesítéses algebrai feladat. Három válaszlehetőség közül kell választani.
+      Ha helyes a válasz, a bábu a mező nehézségétől függően lép:
+      könnyű és közepes feladatnál 1 mezőt, nehéz feladatnál 2 mezőt.
+      A pályán a nehézségi fokozatok 1–2–3 sorrendben ismétlődnek.
+      Ugyanazon a mezőn a két játékos külön feladatot kap, de azonos nehézségűt.
+      Az nyer, aki először eléri (vagy túllépi) a 21. mezőt.
+    </p>
+
+    <div id="status" class="status"></div>
+
+    <div id="board" class="board"></div>
+
+    <div class="legend">
+      <span class="legend-item easy">Könnyű feladat – 1 lépés</span>
+      <span class="legend-item medium">Közepes feladat – 1 lépés</span>
+      <span class="legend-item hard">Nehéz feladat – 2 lépés</span>
+    </div>
+
+    <div id="questionPanel" class="question-panel">
+      <h2>Feladat</h2>
+      <div id="questionText">
+        Kattints a kijelölt mezőre (vastag keret), majd válaszd ki a helyes eredményt!
+      </div>
+      <div id="answers"></div>
+      <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div class="controls">
+      <button id="newGameBtn">Új játék</button>
+    </div>
+
+    <div class="footer-note">
+      Tipp: Használhatjátok a táblát / projektort, és felváltva kattinthatnak a tanulók.
+    </div>
+  </div>
+
+  <script>
+    const boardSize = 21;
+    let positions = [0, 0];        // Játékos 1 és 2 pozíciója (0 = start előtt)
+    let currentPlayer = 0;         // 0 = Játékos 1 (kék), 1 = Játékos 2 (narancs)
+    // boardTasks[playerIndex][fieldIndex] = task
+    let boardTasks = [[], []];
+    let awaitingAnswer = false;    // éppen várunk-e válaszra
+    let currentTask = null;        // { index, diff, task }
+    let gameOver = false;
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 1,2,3 nehézség váltakozva a mezőkön
+    function difficultyForIndex(index) {
+      return ((index - 1) % 3) + 1; // 1,2,3,1,2,3,...
+    }
+
+    // lépésszám a nehézségtől függően
+    // 1-es -> 1, 2-es -> 1, 3-as -> 2
+    function stepsForDifficulty(diff) {
+      if (diff === 3) return 2;
+      return 1;
+    }
+
+    function difficultyLabel(diff) {
+      if (diff === 1) return "Könnyű feladat (1 lépés)";
+      if (diff === 2) return "Közepes feladat (1 lépés)";
+      return "Nehéz feladat (2 lépés)";
+    }
+
+    // Feladat generálása adott nehézségi szinthez (kissé összetettebb kifejezések)
+    function generateTask(diff) {
+      let text = "";
+      let correct = 0;
+      let expr = "";
+      let x, y;
+
+      if (diff === 1) {
+        // Könnyű: egyszerűbb kifejezések x-szel, de néha több taggal
+        const pattern = randomInt(1, 2);
+        x = randomInt(1, 10);
+
+        if (pattern === 1) {
+          // ax ± b
+          const a = randomInt(2, 6);
+          const b = randomInt(1, 10);
+          const op = Math.random() < 0.5 ? "+" : "-";
+          expr = `${a}x ${op} ${b}`;
+          correct = (op === "+") ? a * x + b : a * x - b;
+        } else {
+          // a1x + a2x + c
+          const a1 = randomInt(1, 4);
+          const a2 = randomInt(1, 4);
+          const c = randomInt(1, 8);
+          expr = `${a1}x + ${a2}x + ${c}`;
+          correct = a1 * x + a2 * x + c;
+        }
+
+        text = `Számítsd ki a(z) <strong>${expr}</strong> értékét, ha <strong>x = ${x}</strong>!`;
+      } else if (diff === 2) {
+        // Közepes: zárójelezett kifejezések, plusz/minusz külső taggal
+        const pattern = randomInt(1, 2);
+        x = randomInt(1, 10);
+        const a = randomInt(2, 4);
+        const b = randomInt(1, 5);
+
+        if (pattern === 1) {
+          // a(x ± b)
+          const op = Math.random() < 0.5 ? "+" : "-";
+          expr = `${a}(x ${op} ${b})`;
+          const inside = (op === "+") ? x + b : x - b;
+          correct = a * inside;
+        } else {
+          // a(x ± b) ± c
+          const op1 = Math.random() < 0.5 ? "+" : "-";
+          const c = randomInt(1, 8);
+          const op2 = Math.random() < 0.5 ? "+" : "-";
+          expr = `${a}(x ${op1} ${b}) ${op2} ${c}`;
+          let inside = (op1 === "+") ? x + b : x - b;
+          let value = a * inside;
+          correct = (op2 === "+") ? value + c : value - c;
+        }
+
+        text = `Számítsd ki a(z) <strong>${expr}</strong> értékét, ha <strong>x = ${x}</strong>!`;
+      } else {
+        // Nehéz: kifejezések x-szel és y-nal, több taggal
+        const pattern = randomInt(1, 3);
+        x = randomInt(1, 10);
+        y = randomInt(1, 10);
+        const a = randomInt(1, 4);
+        const b = randomInt(1, 4);
+
+        if (pattern === 1) {
+          // ax + by
+          expr = `${a}x + ${b}y`;
+          correct = a * x + b * y;
+        } else if (pattern === 2) {
+          // a(x ± k) + by
+          const k = randomInt(1, 5);
+          const op = Math.random() < 0.5 ? "+" : "-";
+          expr = `${a}(x ${op} ${k}) + ${b}y`;
+          const inside = (op === "+") ? x + k : x - k;
+          correct = a * inside + b * y;
+        } else {
+          // ax + by ± c
+          const c = randomInt(1, 8);
+          const op = Math.random() < 0.5 ? "+" : "-";
+          expr = `${a}x + ${b}y ${op} ${c}`;
+          let base = a * x + b * y;
+          correct = (op === "+") ? base + c : base - c;
+        }
+
+        text = `Számítsd ki a(z) <strong>${expr}</strong> értékét, ha <strong>x = ${x}</strong> és <strong>y = ${y}</strong>!`;
+      }
+
+      // 3 válaszlehetőség: 1 jó, 2 véletlen rossz
+      let options = [correct];
+      while (options.length < 3) {
+        const delta = randomInt(-7, 7);
+        if (delta === 0) continue;
+        const candidate = correct + delta;
+        if (!options.includes(candidate)) {
+          options.push(candidate);
+        }
+      }
+
+      // Véletlen sorrend
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+
+      const correctIndex = options.indexOf(correct);
+
+      return {
+        text: text,
+        options: options,
+        correctIndex: correctIndex
+      };
+    }
+
+    function buildBoard() {
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      for (let i = 1; i <= boardSize; i++) {
+        const cell = document.createElement("div");
+        const diff = difficultyForIndex(i);
+        const steps = stepsForDifficulty(diff);
+        cell.classList.add("cell", "difficulty-" + diff);
+        cell.dataset.index = i;
+
+        cell.innerHTML = `
+          <div class="cell-number">${i}</div>
+          <div class="step-label">${steps} lépés</div>
+          <div class="tokens"></div>
+        `;
+
+        cell.addEventListener("click", function () {
+          handleCellClick(i);
+        });
+
+        board.appendChild(cell);
+      }
+    }
+
+    function renderBoard() {
+      const cells = document.querySelectorAll(".cell");
+      cells.forEach(cell => {
+        const tokenContainer = cell.querySelector(".tokens");
+        if (tokenContainer) {
+          tokenContainer.innerHTML = "";
+        }
+      });
+
+      positions.forEach((pos, idx) => {
+        if (pos > 0) {
+          const cell = document.querySelector(`.cell[data-index="${pos}"]`);
+          if (cell) {
+            const tokenContainer = cell.querySelector(".tokens");
+            const token = document.createElement("div");
+            token.classList.add("token", idx === 0 ? "p1" : "p2");
+            token.title = `Játékos ${idx + 1}`;
+            tokenContainer.appendChild(token);
+          }
+        }
+      });
+    }
+
+    function updateStatus() {
+      const statusDiv = document.getElementById("status");
+      statusDiv.textContent =
+        `Következik: Játékos ${currentPlayer + 1} ` +
+        `(${currentPlayer === 0 ? "kék bábu" : "narancs bábu"}) – ` +
+        `Állások: Játékos 1 = ${positions[0]} mező, Játékos 2 = ${positions[1]} mező`;
+    }
+
+    function updateActiveCell() {
+      const cells = document.querySelectorAll(".cell");
+      cells.forEach(cell => cell.classList.remove("active"));
+
+      if (gameOver) return;
+
+      const nextIndex = positions[currentPlayer] + 1;
+      if (nextIndex > boardSize) return;
+
+      const activeCell = document.querySelector(`.cell[data-index="${nextIndex}"]`);
+      if (activeCell) {
+        activeCell.classList.add("active");
+      }
+    }
+
+    function showFeedback(message, type) {
+      const feedbackDiv = document.getElementById("feedback");
+      feedbackDiv.textContent = message || "";
+      feedbackDiv.className = "feedback";
+      if (type === "correct") {
+        feedbackDiv.classList.add("correct");
+      } else if (type === "wrong") {
+        feedbackDiv.classList.add("wrong");
+      } else if (type === "warning") {
+        feedbackDiv.classList.add("warning");
+      }
+    }
+
+    function clearQuestionPanel() {
+      const questionTextDiv = document.getElementById("questionText");
+      const answersDiv = document.getElementById("answers");
+      questionTextDiv.innerHTML =
+        "Kattints a kijelölt mezőre (vastag keret), majd válaszd ki a helyes eredményt!";
+      answersDiv.innerHTML = "";
+      showFeedback("", "");
+    }
+
+    function handleCellClick(index) {
+      if (gameOver) return;
+      if (awaitingAnswer) {
+        // amíg a jelenlegi kérdésre nincs válasz, ne lehessen újat nyitni
+        showFeedback("Előbb válaszolj az aktuális feladatra!", "warning");
+        return;
+      }
+
+      const currentPos = positions[currentPlayer];
+      const expectedIndex = currentPos + 1;
+
+      if (index !== expectedIndex) {
+        showFeedback("Csak a soron következő mezőre léphetsz!", "warning");
+        return;
+      }
+
+      const diff = difficultyForIndex(index);
+      const task = boardTasks[currentPlayer][index];
+
+      currentTask = {
+        index: index,
+        diff: diff,
+        task: task
+      };
+      awaitingAnswer = true;
+
+      const questionTextDiv = document.getElementById("questionText");
+      questionTextDiv.innerHTML =
+        `<p><strong>${index}. mező</strong> – ${difficultyLabel(diff)}<br>` +
+        `Játékos ${currentPlayer + 1} feladata:</p>` +
+        `<p>${task.text}</p>`;
+
+      const answersDiv = document.getElementById("answers");
+      answersDiv.innerHTML = "";
+
+      task.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.classList.add("answer-btn");
+        btn.textContent = opt;
+        btn.addEventListener("click", function () {
+          checkAnswer(i);
+        });
+        answersDiv.appendChild(btn);
+      });
+
+      showFeedback("", "");
+    }
+
+    function checkAnswer(chosenIndex) {
+      if (!awaitingAnswer || !currentTask) return;
+
+      const diff = currentTask.diff;
+      const task = currentTask.task;
+
+      if (chosenIndex === task.correctIndex) {
+        const steps = stepsForDifficulty(diff);
+        positions[currentPlayer] = Math.min(positions[currentPlayer] + steps, boardSize);
+
+        renderBoard();
+        showFeedback(`Helyes! ${steps} mezőt léphetsz előre.`, "correct");
+
+        if (positions[currentPlayer] >= boardSize) {
+          gameOver = true;
+          const statusDiv = document.getElementById("status");
+          statusDiv.textContent = `Célba ért: Játékos ${currentPlayer + 1}! Gratulálunk!`;
+        }
+      } else {
+        showFeedback("Sajnos nem jó válasz, most nem lépsz.", "wrong");
+      }
+
+      awaitingAnswer = false;
+      currentTask = null;
+
+      if (!gameOver) {
+        // játékos váltás
+        currentPlayer = currentPlayer === 0 ? 1 : 0;
+        updateStatus();
+        updateActiveCell();
+      } else {
+        updateActiveCell(); // ne legyen aktív mező
+      }
+    }
+
+    function newGame() {
+      positions = [0, 0];
+      currentPlayer = 0;
+      gameOver = false;
+      awaitingAnswer = false;
+      currentTask = null;
+
+      boardTasks = [[], []];
+      for (let i = 1; i <= boardSize; i++) {
+        const diff = difficultyForIndex(i);
+        // mindkét játékosnak külön feladat ugyanazon a mezőn
+        boardTasks[0][i] = generateTask(diff);
+        boardTasks[1][i] = generateTask(diff);
+      }
+
+      renderBoard();
+      updateStatus();
+      updateActiveCell();
+      clearQuestionPanel();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      buildBoard();
+      newGame();
+
+      const newGameBtn = document.getElementById("newGameBtn");
+      newGameBtn.addEventListener("click", function () {
+        newGame();
+      });
+    });
+  </script>
+</body>
+</html>
